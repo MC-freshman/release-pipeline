@@ -1,0 +1,42 @@
+name: release-on-merge
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: release-exec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - name: Execute release entry (runner-side)
+        id: entry
+        run: |
+          set +e
+          python3 app.py > entry-output.txt 2>&1
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          cat entry-output.txt
+          exit 0
+      - name: Write canary (CI only, success path)
+        if: steps.entry.outputs.rc == '0'
+        run: printf 'released\n' > canary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-canary-${{ github.sha }}
+          path: |
+            canary.txt
+            entry-output.txt
+      - name: Fail job when entry failed
+        if: steps.entry.outputs.rc != '0'
+        run: |
+          echo "ENTRY_FAILED rc=${{ steps.entry.outputs.rc }}"
+          exit 1

@@ -1,1 +1,1 @@
-print('hello')
+import generated_fixtures

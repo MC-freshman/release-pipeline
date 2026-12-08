@@ -1,0 +1,3 @@
+[submodule "vendor_sub"]
+	path = vendor_sub
+	url = https://github.com/MC-freshman/vendor-helpers.git
